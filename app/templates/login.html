@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - Persona App</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <h1>Login to Persona App 🌿</h1>
+    <form id="loginForm">
+        <label>Username:</label>
+        <input type="text" id="username" required>
+        <br><br>
+        <label>Password:</label>
+        <input type="password" id="password" required>
+        <br><br>
+        <button type="submit">Login</button>
+    </form>
+
+    <script>
+        const API_KEY = "persona-app-key-1225"; // must match Burrow backend
+        const BACKEND_URL = "http://192.168.16.102:8000"; // Burrow backend
+
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+
+            // OAuth2PasswordRequestForm expects x-www-form-urlencoded
+            const body = new URLSearchParams();
+            body.append("username", username);
+            body.append("password", password);
+
+            const response = await fetch(`${BACKEND_URL}/api/v1/auth/token`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "x-api-key": API_KEY
+                },
+                body: body
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem("jwt", data.access_token);
+                alert("Login successful!");
+                window.location.href = "/";
+            } else {
+                const err = await response.json();
+                alert(`Login failed: ${err.error || response.status}`);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Persona App</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <h1>Welcome to Persona App 🌿</h1>
+
+    <div id="auth-actions">
+        <button id="loginBtn" onclick="goLogin()">Login</button>
+        <button id="logoutBtn" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="data-actions">
+        <button id="profileBtn" onclick="loadProfile()">Load Profile</button>
+        <button id="secureBtn" onclick="loadSecureData()">Load Secure Data</button>
+    </div>
+
+    <div id="output"></div>
+
+    <script>
+        // Must match Burrow backend API key
+        const API_KEY = "persona-app-key-1225";
+        // Point to Burrow backend (port 8000), not Persona frontend
+        const BACKEND_URL = "http://192.168.16.102:8000";  
+
+        // ---- UI helpers ----
+        function updateUI() {
+            const jwt = localStorage.getItem("jwt");
+            if (jwt) {
+                document.getElementById("loginBtn").style.display = "none";
+                document.getElementById("logoutBtn").style.display = "inline-block";
+                document.getElementById("profileBtn").style.display = "inline-block";
+                document.getElementById("secureBtn").style.display = "inline-block";
+            } else {
+                document.getElementById("loginBtn").style.display = "inline-block";
+                document.getElementById("logoutBtn").style.display = "none";
+                document.getElementById("profileBtn").style.display = "none";
+                document.getElementById("secureBtn").style.display = "none";
+            }
+        }
+
+        function goLogin() {
+            window.location.href = "/login";
+        }
+
+        function logout() {
+            localStorage.removeItem("jwt");
+            alert("You have been logged out.");
+            window.location.href = "/logout";
+        }
+
+        // ---- API calls ----
+        async function loadProfile() {
+            const jwt = localStorage.getItem("jwt");
+            if (!jwt) {
+                alert("Please login first!");
+                window.location.href = "/login";
+                return;
+            }
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/api/v1/profile`, {
+                    headers: {
+                        "Authorization": `Bearer ${jwt}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById("output").innerHTML =
+                        `<h2>${data.user}</h2><p>${data.profile}</p>`;
+                } else {
+                    const err = await response.json();
+                    alert(`Failed to load profile: ${err.detail || response.status}`);
+                }
+            } catch (error) {
+                alert("Network error while loading profile");
+                console.error(error);
+            }
+        }
+
+        async function loadSecureData() {
+            const jwt = localStorage.getItem("jwt");
+            if (!jwt) {
+                alert("Please login first!");
+                window.location.href = "/login";
+                return;
+            }
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/api/v1/secure-data`, {
+                    headers: {
+                        "x-api-key": API_KEY,
+                        "Authorization": `Bearer ${jwt}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById("output").innerHTML =
+                        `<p>${data.message}</p>
+                         <p>Client: ${data.client}</p>
+                         <p>User: ${data.user}</p>`;
+                } else {
+                    const err = await response.json();
+                    alert(`Failed to load secure data: ${err.detail || response.status}`);
+                }
+            } catch (error) {
+                alert("Network error while loading secure data");
+                console.error(error);
+            }
+        }
+
+        // Initialize UI on page load
+        updateUI();
+    </script>
+</body>
+</html>
